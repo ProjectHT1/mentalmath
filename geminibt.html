@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Mastery: Unlimited Practice & Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PDF Generation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Professional -->
+    <!-- Background: #f8fafc (Slate 50) -->
+    <!-- Primary Text: #1e293b (Slate 800) -->
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .math-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        #live-history-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        #live-history-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        #live-history-list::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 4px;
+        }
+        /* Timer Bar Transition */
+        #timer-bar {
+            transition-timing-function: linear;
+        }
+    </style>
+    
+    <!-- Application Structure Plan: 
+         1. Dashboard/Home: Difficulty selection, Very Easy Config, AND Global Timer Setting.
+         2. Practice View: Main interface + Countdown Bar.
+         3. Analytics Dashboard: Charts + Exports.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div onclick="app.navigate('home')" class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
+                <span class="text-2xl font-bold text-slate-800 tracking-tight">Math<span class="text-blue-600">Mastery</span></span>
+            </div>
+            <nav class="flex gap-4">
+                <button onclick="app.navigate('home')" class="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">New Session</button>
+                <button onclick="app.endSession()" id="nav-stats" class="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors hidden">End & View Stats</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
+        
+        <!-- View: HOME / SETUP -->
+        <section id="view-home" class="fade-in space-y-8">
+            <div class="text-center space-y-4 max-w-2xl mx-auto">
+                <h1 class="text-4xl font-extrabold text-slate-900">Mental Math Trainer</h1>
+                <p class="text-lg text-slate-600">
+                    Select your challenge level. Problems are unlimited. 
+                    Set a <span class="font-bold text-blue-600">Custom Timer</span> to test your speed.
+                </p>
+            </div>
+
+            <!-- Global Timer Setting -->
+            <div class="max-w-md mx-auto bg-white p-4 rounded-xl border-2 border-slate-100 shadow-sm flex items-center justify-between gap-4 transform transition-all hover:border-blue-200">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">⏱️</span>
+                    <div class="flex flex-col">
+                        <span class="text-slate-700 font-bold text-sm">Time Per Problem</span>
+                        <span class="text-xs text-slate-400">Optional limit (e.g. 2s)</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="config-timer" placeholder="∞" class="w-20 p-2 border-2 border-slate-200 rounded-lg text-center font-mono font-bold text-slate-700 focus:border-blue-500 focus:outline-none transition-colors" min="1" step="0.5">
+                    <span class="text-slate-500 font-bold text-sm">sec</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                <!-- Difficulty Cards -->
+                <div onclick="app.openConfig('very-easy')" class="group cursor-pointer bg-white rounded-xl border-2 border-slate-100 hover:border-emerald-400 p-6 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded-bl">CUSTOMIZABLE</div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 group-hover:text-emerald-600">Very Easy</h3>
+                    <p class="text-sm text-slate-500">Customize your operations (+, -, *, /). Single digits.</p>
+                    <div class="mt-4 flex gap-2">
+                        <span class="px-2 py-1 bg-slate-100 text-xs rounded text-slate-600 font-mono">2 + 5</span>
+                        <span class="px-2 py-1 bg-slate-100 text-xs rounded text-slate-600 font-mono">3 * 3</span>
+                    </div>
+                </div>
+
+                <div onclick="app.startSession('easy')" class="group cursor-pointer bg-white rounded-xl border-2 border-slate-100 hover:border-green-400 p-6 shadow-sm hover:shadow-md transition-all">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 group-hover:text-green-600">Easy</h3>
+                    <p class="text-sm text-slate-500">Mixed digits, parenthesis logic `(a+b)*c`, & patterns.</p>
+                    <div class="mt-4 flex gap-2">
+                        <span class="px-2 py-1 bg-slate-100 text-xs rounded text-slate-600 font-mono">(3+2)*4</span>
+                        <span class="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded font-bold">2, 4, 8, ?</span>
+                    </div>
+                </div>
+
+                <div onclick="app.startSession('medium')" class="group cursor-pointer bg-white rounded-xl border-2 border-slate-100 hover:border-blue-400 p-6 shadow-sm hover:shadow-md transition-all">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600">Medium</h3>
+                    <p class="text-sm text-slate-500">Division, absolute values, and algebra.</p>
+                    <div class="mt-4 flex gap-2">
+                        <span class="px-2 py-1 bg-slate-100 text-xs rounded text-slate-600 font-mono">|-15|</span>
+                        <span class="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded font-bold">2x = 18</span>
+                    </div>
+                </div>
+
+                <div onclick="app.startSession('hard')" class="group cursor-pointer bg-white rounded-xl border-2 border-slate-100 hover:border-indigo-400 p-6 shadow-sm hover:shadow-md transition-all">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 group-hover:text-indigo-600">Hard</h3>
+                    <p class="text-sm text-slate-500">Squares, roots, and complex sequences.</p>
+                    <div class="mt-4 flex gap-2">
+                        <span class="px-2 py-1 bg-slate-100 text-xs rounded text-slate-600 font-mono">15²</span>
+                        <span class="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded font-bold">1, 1, 2, 3, ?</span>
+                    </div>
+                </div>
+
+                <div onclick="app.startSession('very-hard')" class="group cursor-pointer bg-white rounded-xl border-2 border-slate-100 hover:border-purple-400 p-6 shadow-sm hover:shadow-md transition-all">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 group-hover:text-purple-600">Very Hard</h3>
+                    <p class="text-sm text-slate-500">Large arithmetic, decimals, and advanced logic.</p>
+                    <div class="mt-4 flex gap-2">
+                        <span class="px-2 py-1 bg-slate-100 text-xs rounded text-slate-600 font-mono">13 * 17</span>
+                        <span class="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded font-bold">x² - 1 = 24</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal: Very Easy Configuration -->
+        <div id="modal-config" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+            <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full">
+                <h3 class="text-2xl font-bold text-slate-800 mb-2">Customize Very Easy</h3>
+                <p class="text-slate-500 mb-6 text-sm">Select the operations you want to practice.</p>
+                
+                <div class="space-y-3 mb-8">
+                    <label class="flex items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500" value="+" checked>
+                        <span class="text-slate-700 font-bold">Addition (+)</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500" value="-" checked>
+                        <span class="text-slate-700 font-bold">Subtraction (-)</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500" value="*">
+                        <span class="text-slate-700 font-bold">Multiplication (*)</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500" value="/">
+                        <span class="text-slate-700 font-bold">Division (/)</span>
+                    </label>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="document.getElementById('modal-config').classList.add('hidden')" class="flex-1 py-3 text-slate-500 font-bold hover:bg-slate-100 rounded-lg">Cancel</button>
+                    <button onclick="app.confirmVeryEasy()" class="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 shadow-lg">Start Session</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- View: PRACTICE / GAME -->
+        <section id="view-practice" class="hidden flex flex-col items-center justify-start min-h-[60vh] fade-in relative pb-20">
+            
+            <!-- Countdown Bar (Fixed at top of section) -->
+            <div id="timer-container" class="w-full max-w-lg mb-6 h-1.5 bg-slate-100 rounded-full overflow-hidden hidden">
+                <div id="timer-bar" class="h-full bg-blue-500 w-full"></div>
+            </div>
+
+            <div class="w-full max-w-lg flex justify-between items-center text-slate-500 text-sm border-b border-slate-100 pb-4 mb-8">
+                <div class="flex gap-4">
+                    <span>Score: <b id="live-score" class="text-slate-800">0</b></span>
+                    <span>Problem: <b id="live-count" class="text-slate-800">1</b></span>
+                </div>
+                <div class="flex gap-4">
+                    <span>Session: <b id="live-timer" class="text-slate-800">0s</b></span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-8 w-full max-w-lg text-center relative overflow-hidden z-10">
+                <span id="problem-tag" class="absolute top-4 right-4 text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50 px-2 py-1 rounded">Medium</span>
+                <div class="mb-8 mt-4 min-h-[5rem] flex items-center justify-center">
+                    <h2 id="question-display" class="math-font text-4xl md:text-5xl font-bold text-slate-800 tracking-wide transition-all break-words">
+                        12 + 15
+                    </h2>
+                </div>
+                <div class="space-y-4">
+                    <input type="number" id="answer-input" placeholder="?" autocomplete="off"
+                        class="math-font w-full text-center text-3xl p-4 rounded-lg border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all placeholder-slate-300"
+                        onkeydown="if(event.key === 'Enter') app.checkAnswer()">
+                    <button onclick="app.checkAnswer()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-lg shadow-lg transform active:scale-95 transition-all text-lg">
+                        Submit Answer
+                    </button>
+                </div>
+            </div>
+
+            <div id="last-problem-feedback" class="hidden mt-6 w-full max-w-lg p-4 rounded-lg border shadow-sm fade-in transition-all"></div>
+
+            <div class="w-full max-w-lg mt-8 fade-in">
+                <div class="flex justify-between items-end mb-2">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Session History</h3>
+                    <span class="text-xs text-slate-400" id="history-count-badge">0/500</span>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="grid grid-cols-12 gap-2 bg-slate-50 p-3 text-xs font-bold text-slate-500 border-b border-slate-100">
+                        <div class="col-span-1">#</div>
+                        <div class="col-span-5">Problem</div>
+                        <div class="col-span-3 text-right">Answer</div>
+                        <div class="col-span-3 text-right">Time</div>
+                    </div>
+                    <div id="live-history-list" class="max-h-64 overflow-y-auto divide-y divide-slate-50 scrollbar-thin">
+                        <div id="empty-history-msg" class="p-4 text-center text-slate-400 text-sm italic">
+                            Solve a problem to see history...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="app.endSession()" class="mt-8 text-slate-500 hover:text-red-500 underline text-sm transition-colors">
+                Stop & View Report
+            </button>
+        </section>
+
+        <!-- View: ANALYTICS / RESULTS -->
+        <section id="view-analytics" class="hidden fade-in space-y-8">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-100 pb-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Session Report</h2>
+                        <p class="text-slate-500 text-sm" id="report-difficulty">Difficulty: Medium</p>
+                    </div>
+                    <!-- Export Buttons -->
+                    <div class="mt-4 md:mt-0 flex gap-3">
+                        <button onclick="app.exportCSV()" class="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-bold transition-colors">
+                            <span>📄</span> CSV
+                        </button>
+                        <button onclick="app.exportPDF()" class="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-bold transition-colors">
+                            <span>📝</span> PDF
+                        </button>
+                        <div class="h-8 w-px bg-slate-200 mx-2 hidden md:block"></div>
+                        <div class="text-right px-4 hidden md:block">
+                            <div class="text-xs text-slate-400 uppercase font-bold">Accuracy</div>
+                            <div class="text-xl font-bold text-blue-600" id="stat-accuracy">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Chart 1: Accuracy Donut -->
+                    <div class="flex flex-col">
+                        <h4 class="text-sm font-bold text-slate-500 uppercase mb-4 text-center">Correct vs. Incorrect</h4>
+                        <div class="chart-container">
+                            <canvas id="accuracyChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-slate-400 mt-2">Overall session performance distribution</p>
+                    </div>
+
+                    <!-- Chart 2: Operation Breakdown -->
+                    <div class="flex flex-col">
+                        <h4 class="text-sm font-bold text-slate-500 uppercase mb-4 text-center">Performance by Operation</h4>
+                        <div class="chart-container">
+                            <canvas id="operationChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-slate-400 mt-2">Accuracy per problem type</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed History -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-800">Full Problem History</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-500">
+                            <tr>
+                                <th class="p-4 font-medium">#</th>
+                                <th class="p-4 font-medium">Type</th>
+                                <th class="p-4 font-medium">Question</th>
+                                <th class="p-4 font-medium">Your Answer</th>
+                                <th class="p-4 font-medium">Correct Answer</th>
+                                <th class="p-4 font-medium">Time</th>
+                                <th class="p-4 font-medium text-right">Result</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-slate-100">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex justify-center pt-8">
+                <button onclick="app.navigate('home')" class="bg-slate-900 text-white px-8 py-3 rounded-lg hover:bg-slate-800 transition-colors shadow-lg font-bold">
+                    Start New Session
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-50 border-t border-slate-200 py-6 mt-8">
+        <div class="container mx-auto px-4 text-center text-slate-400 text-sm">
+            <p>&copy; 2024 Math Mastery. Unlimited Practice Engine.</p>
+        </div>
+    </footer>
+
+    <!-- LOGIC -->
+    <script>
+        const app = {
+            state: {
+                currentView: 'home',
+                difficulty: 'medium',
+                score: { correct: 0, wrong: 0, total: 0 },
+                history: [],
+                currentProblem: null,
+                timerStart: null,
+                timerInterval: null,
+                sessionSeconds: 0,
+                customOps: [],
+                // New timer state
+                timeLimit: null,
+                problemTimeout: null
+            },
+            
+            charts: {
+                accuracy: null,
+                operations: null
+            },
+
+            // Navigation Handling
+            navigate: (viewId) => {
+                ['view-home', 'view-practice', 'view-analytics'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.getElementById('modal-config').classList.add('hidden');
+                document.getElementById(`view-${viewId}`).classList.remove('hidden');
+                
+                const navStats = document.getElementById('nav-stats');
+                if (viewId === 'practice') navStats.classList.remove('hidden');
+                else navStats.classList.add('hidden');
+                
+                app.state.currentView = viewId;
+                window.scrollTo(0,0);
+            },
+
+            openConfig: () => {
+                document.getElementById('modal-config').classList.remove('hidden');
+            },
+
+            confirmVeryEasy: () => {
+                const checkboxes = document.querySelectorAll('#modal-config input[type="checkbox"]:checked');
+                const selected = Array.from(checkboxes).map(cb => cb.value);
+                if (selected.length === 0) {
+                    alert("Please select at least one operation.");
+                    return;
+                }
+                app.state.customOps = selected;
+                document.getElementById('modal-config').classList.add('hidden');
+                app.startSession('very-easy');
+            },
+
+            startSession: (difficulty) => {
+                app.state.difficulty = difficulty;
+                app.state.score = { correct: 0, wrong: 0, total: 0 };
+                app.state.history = [];
+                app.state.sessionSeconds = 0;
+                
+                // Read Global Timer Config
+                const timerInput = document.getElementById('config-timer').value;
+                app.state.timeLimit = timerInput && parseFloat(timerInput) > 0 ? parseFloat(timerInput) : null;
+                
+                // Show/Hide Timer Bar
+                const timerContainer = document.getElementById('timer-container');
+                if (app.state.timeLimit) {
+                    timerContainer.classList.remove('hidden');
+                } else {
+                    timerContainer.classList.add('hidden');
+                }
+
+                document.getElementById('live-score').textContent = '0';
+                document.getElementById('live-count').textContent = '1';
+                document.getElementById('live-timer').textContent = '0s';
+                document.getElementById('last-problem-feedback').classList.add('hidden'); 
+                document.getElementById('live-history-list').innerHTML = '<div id="empty-history-msg" class="p-4 text-center text-slate-400 text-sm italic">Solve a problem to see history...</div>';
+                document.getElementById('history-count-badge').textContent = '0/500';
+
+                app.navigate('practice');
+                app.nextProblem();
+                
+                if(app.state.timerInterval) clearInterval(app.state.timerInterval);
+                app.state.timerInterval = setInterval(() => {
+                    app.state.sessionSeconds++;
+                    document.getElementById('live-timer').textContent = app.state.sessionSeconds + 's';
+                }, 1000);
+            },
+
+            endSession: () => {
+                clearInterval(app.state.timerInterval);
+                if (app.state.problemTimeout) clearTimeout(app.state.problemTimeout);
+                app.updateAnalytics();
+                app.navigate('analytics');
+            },
+
+            nextProblem: () => {
+                // Clear any existing timeout from previous problem
+                if (app.state.problemTimeout) clearTimeout(app.state.problemTimeout);
+
+                document.getElementById('answer-input').value = '';
+                document.getElementById('answer-input').focus();
+
+                const diff = app.state.difficulty;
+                const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+                let p = { str: '', ans: 0, type: '' };
+                
+                let ops = [];
+                if (diff === 'very-easy') ops = app.state.customOps.length > 0 ? app.state.customOps : ['+']; 
+                else if (diff === 'easy') ops = ['+', '-', '*', 'logic', 'parens'];
+                else if (diff === 'medium') ops = ['+', '-', '*', '/', 'abs', 'logic'];
+                else if (diff === 'hard') ops = ['*', '/', 'sq', 'sqrt', 'logic'];
+                else ops = ['*', '/', 'sq', 'sqrt', 'mix', 'logic'];
+
+                let op = ops[rand(0, ops.length - 1)];
+
+                let max = 9;
+                if (diff === 'easy') max = 20; 
+                if (diff === 'medium') max = 144;
+                if (diff === 'hard') max = 500;
+                if (diff === 'very-hard') max = 1000;
+
+                // --- GENERATION ---
+                if (op === '+') {
+                    let a = rand(1, max);
+                    let b = rand(1, max);
+                    if (diff === 'easy') { a = rand(1, 25); b = rand(1, 25); }
+                    p = { str: `${a} + ${b}`, ans: a + b, type: 'Addition' };
+                } 
+                else if (op === '-') {
+                    let a = rand(1, max);
+                    let b = rand(1, a); 
+                    if(diff === 'very-hard') b = rand(1, max * 1.5);
+                    p = { str: `${a} - ${b}`, ans: a - b, type: 'Subtraction' };
+                }
+                else if (op === '*') {
+                    let limit = diff === 'very-easy' ? 9 : (diff === 'easy' ? 10 : (diff === 'medium' ? 12 : 30));
+                    let a = rand(2, limit);
+                    let b = rand(2, limit);
+                    if (diff === 'very-hard') { 
+                         a = parseFloat((Math.random() * 20).toFixed(1));
+                         b = rand(2, 10);
+                         let ans = parseFloat((a * b).toFixed(2));
+                         p = { str: `${a} × ${b}`, ans: ans, type: 'Multiplication' };
+                    } else {
+                        p = { str: `${a} × ${b}`, ans: a * b, type: 'Multiplication' };
+                    }
+                }
+                else if (op === '/') {
+                    let b = rand(2, diff === 'medium' ? 12 : 20);
+                    let a = b * rand(2, diff === 'medium' ? 12 : 20); 
+                    p = { str: `${a} ÷ ${b}`, ans: a / b, type: 'Division' };
+                }
+                else if (op === 'parens') {
+                    let subOps = ['+', '-'];
+                    let sOp = subOps[rand(0, 1)];
+                    let a = rand(1, 10);
+                    let b = rand(1, 10);
+                    let c = rand(1, 5);
+                    let inner = 0; let innerStr = '';
+                    if (sOp === '+') { inner = a + b; innerStr = `${a} + ${b}`; }
+                    else { if (a < b) [a, b] = [b, a]; inner = a - b; innerStr = `${a} - ${b}`; }
+                    let ans = inner * c;
+                    if (rand(0,1) === 0) p = { str: `(${innerStr}) × ${c}`, ans: ans, type: 'Parenthesis' };
+                    else p = { str: `${c} × (${innerStr})`, ans: ans, type: 'Parenthesis' };
+                }
+                else if (op === 'logic') {
+                    let lType = 'seq_add';
+                    if (diff === 'easy') { if (rand(0,1)) lType = 'seq_add'; else lType = 'find_x_add'; }
+                    else if (diff === 'medium') lType = ['seq_mul', 'find_x_mul'][rand(0,1)];
+                    else if (diff === 'hard') lType = ['seq_fib', 'seq_sq', 'find_x_mix'][rand(0,2)];
+                    else lType = ['seq_complex', 'find_x_sq'][rand(0,1)];
+
+                    if (lType === 'seq_add') {
+                        let start = rand(1, 10); let step = rand(2, 6);
+                        p = { str: `${start}, ${start+step}, ${start+(step*2)}, ?`, ans: start+(step*3), type: 'Logic: Seq' };
+                    }
+                    else if (lType === 'find_x_add') {
+                        let x = rand(1, 10); let c = rand(1, 10);
+                        p = { str: `x + ${c} = ${x+c}, x = ?`, ans: x, type: 'Logic: Algebra' };
+                    }
+                    else if (lType === 'seq_mul') {
+                        let start = rand(1, 4); let step = rand(2, 3);
+                        p = { str: `${start}, ${start+step}, ${start*step*step}, ?`, ans: start*step*step*step, type: 'Logic: Seq' };
+                    }
+                    else if (lType === 'find_x_mul') {
+                        let x = rand(2, 9); let c = rand(2, 5);
+                        p = { str: `${c}x = ${c*x}, x = ?`, ans: x, type: 'Logic: Algebra' };
+                    }
+                    else if (lType === 'seq_fib') { p = { str: `1, 1, 2, 3, 5, ?`, ans: 8, type: 'Logic: Seq' }; }
+                    else if (lType === 'seq_sq') { p = { str: `1, 4, 9, 16, ?`, ans: 25, type: 'Logic: Seq' }; }
+                    else if (lType === 'find_x_mix') {
+                        let x = rand(2, 10); let m = rand(2, 4); let add = rand(1, 10);
+                        p = { str: `${m}x + ${add} = ${(m*x)+add}, x = ?`, ans: x, type: 'Logic: Algebra' };
+                    }
+                    else if (lType === 'seq_complex') {
+                        let s = rand(1,3); let n1 = s; let n2 = (n1*2)+1; let n3 = (n2*2)+1; let n4 = (n3*2)+1; let ans = (n4*2)+1;
+                        p = { str: `${n1}, ${n2}, ${n3}, ${n4}, ?`, ans: ans, type: 'Logic: Seq' };
+                    }
+                    else if (lType === 'find_x_sq') {
+                        let x = rand(2, 12);
+                        p = { str: `x² = ${x*x}, x > 0`, ans: x, type: 'Logic: Algebra' };
+                    }
+                }
+                else if (op === 'sq') {
+                    let maxBase = diff === 'hard' ? 25 : 50; let a = rand(2, maxBase);
+                    p = { str: `${a}²`, ans: a*a, type: 'Square' };
+                }
+                else if (op === 'sqrt') {
+                    let roots = [4,9,16,25,36,49,64,81,100,121,144,169,196,225,256,400,625,900];
+                    if (diff === 'very-hard') { let base = rand(20, 50); let sq = base * base; p = { str: `√${sq}`, ans: base, type: 'Root' }; }
+                    else { let val = roots[rand(0, roots.length-1)]; p = { str: `√${val}`, ans: Math.sqrt(val), type: 'Root' }; }
+                }
+                else if (op === 'abs') {
+                    let a = rand(-max, max);
+                    p = { str: `| ${a} |`, ans: Math.abs(a), type: 'Absolute' };
+                }
+                else if (op === 'mix') {
+                     let a = rand(10, 50); let b = rand(5, 20); let c_val = rand(2, 5);
+                     p = { str: `${a} + ${b} × ${c_val}`, ans: a + (b * c_val), type: 'Mixed' };
+                }
+
+                app.state.currentProblem = p;
+                app.state.timerStart = performance.now();
+                
+                // Display Update
+                const display = document.getElementById('question-display');
+                display.textContent = p.str;
+                if(p.str.length > 10) display.className = "math-font text-3xl md:text-4xl font-bold text-slate-800 tracking-wide transition-all break-words";
+                else display.className = "math-font text-5xl md:text-6xl font-bold text-slate-800 tracking-wide transition-all break-words";
+
+                document.getElementById('problem-tag').textContent = diff.replace('-', ' ');
+                document.getElementById('live-count').textContent = app.state.score.total + 1;
+
+                // --- TIMER LOGIC ---
+                if (app.state.timeLimit) {
+                    const bar = document.getElementById('timer-bar');
+                    
+                    // Reset Transition and Position to full immediately
+                    bar.style.transition = 'none';
+                    bar.style.width = '100%';
+                    bar.className = 'h-full w-full bg-blue-500'; // Reset color
+                    
+                    // Force Reflow
+                    bar.offsetHeight; 
+
+                    // Start Transition to 0
+                    bar.style.transition = `width ${app.state.timeLimit}s linear`;
+                    bar.style.width = '0%';
+
+                    // Set JS Timeout
+                    app.state.problemTimeout = setTimeout(() => {
+                        app.handleTimeout();
+                    }, app.state.timeLimit * 1000);
+                }
+            },
+
+            checkAnswer: () => {
+                if (app.state.problemTimeout) clearTimeout(app.state.problemTimeout);
+
+                const input = document.getElementById('answer-input');
+                const val = parseFloat(input.value);
+                if (isNaN(val)) return; 
+
+                const correct = Math.abs(val - app.state.currentProblem.ans) < 0.01; 
+                const timeTaken = ((performance.now() - app.state.timerStart) / 1000).toFixed(6);
+
+                app.recordResult(val, correct, timeTaken);
+            },
+
+            handleTimeout: () => {
+                const timeTaken = app.state.timeLimit.toFixed(6); // Max time
+                // Mark bar red
+                const bar = document.getElementById('timer-bar');
+                bar.style.transition = 'none';
+                bar.className = 'h-full w-0 bg-red-500';
+                
+                app.recordResult("Timeout", false, timeTaken);
+            },
+
+            recordResult: (userVal, correct, timeTaken) => {
+                app.state.score.total++;
+                if (correct) app.state.score.correct++;
+                else app.state.score.wrong++;
+
+                const record = {
+                    num: app.state.score.total,
+                    q: app.state.currentProblem.str,
+                    u: userVal,
+                    a: app.state.currentProblem.ans,
+                    t: timeTaken,
+                    res: correct,
+                    type: app.state.currentProblem.type
+                };
+
+                app.state.history.push(record);
+                if (app.state.history.length > 500) app.state.history.shift(); 
+
+                document.getElementById('live-score').textContent = app.state.score.correct;
+                document.getElementById('history-count-badge').textContent = `${app.state.history.length}/500`;
+
+                // Update Feedback UI
+                const feedbackBox = document.getElementById('last-problem-feedback');
+                feedbackBox.classList.remove('hidden');
+                
+                const colorClass = correct ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200';
+                const icon = correct ? '✅' : '❌';
+                const message = userVal === "Timeout" ? "Time's Up!" : userVal;
+
+                feedbackBox.className = `mt-6 w-full max-w-lg p-4 rounded-lg border flex items-center justify-between shadow-sm fade-in transition-all ${colorClass}`;
+                feedbackBox.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">${icon}</span>
+                        <div class="text-sm">
+                            <span class="font-bold opacity-75">Last:</span> 
+                            <span class="font-mono text-base font-bold ml-1">${app.state.currentProblem.str}</span>
+                            <span class="mx-1">=</span>
+                            <span class="font-mono text-base font-bold">${app.state.currentProblem.ans}</span>
+                        </div>
+                    </div>
+                    <div class="text-sm text-right">
+                        <div>You: <span class="font-mono font-bold">${message}</span></div>
+                        <div class="text-xs opacity-75 mt-1 font-mono">${timeTaken}s</div>
+                    </div>
+                `;
+
+                // Update History List UI
+                const historyList = document.getElementById('live-history-list');
+                const emptyMsg = document.getElementById('empty-history-msg');
+                if (emptyMsg) emptyMsg.remove();
+
+                const row = document.createElement('div');
+                row.className = `grid grid-cols-12 gap-2 p-3 text-sm border-b border-slate-50 items-center animate-[fadeIn_0.3s_ease-out] ${correct ? 'bg-white' : 'bg-red-50/50'}`;
+                row.innerHTML = `
+                    <div class="col-span-1 text-slate-400 text-xs font-mono">${record.num}</div>
+                    <div class="col-span-5 font-mono font-bold text-slate-700 truncate" title="${record.q}">${record.q}</div>
+                    <div class="col-span-3 text-right font-mono ${correct ? 'text-emerald-600' : 'text-red-600'}">${record.u} ${!correct ? `<span class="text-slate-400 text-xs">(${record.a})</span>` : ''}</div>
+                    <div class="col-span-3 text-right text-xs text-slate-400 font-mono">${timeTaken}s</div>
+                `;
+                
+                historyList.insertBefore(row, historyList.firstChild);
+                if (historyList.children.length > 500) historyList.removeChild(historyList.lastChild);
+
+                app.nextProblem();
+            },
+
+            updateAnalytics: () => {
+                const s = app.state.score;
+                const accuracy = s.total === 0 ? 0 : Math.round((s.correct / s.total) * 100);
+                
+                document.getElementById('report-difficulty').textContent = `Difficulty: ${app.state.difficulty.toUpperCase()}`;
+                document.getElementById('stat-accuracy').textContent = `${accuracy}%`;
+
+                // Charts
+                const ctxAcc = document.getElementById('accuracyChart').getContext('2d');
+                if (app.charts.accuracy) app.charts.accuracy.destroy();
+                
+                app.charts.accuracy = new Chart(ctxAcc, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Correct', 'Incorrect'],
+                        datasets: [{ data: [s.correct, s.wrong], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 0 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+
+                const typeStats = {};
+                app.state.history.forEach(h => {
+                    if(!typeStats[h.type]) typeStats[h.type] = { correct: 0, total: 0 };
+                    typeStats[h.type].total++;
+                    if(h.res) typeStats[h.type].correct++;
+                });
+
+                const labels = Object.keys(typeStats);
+                const dataPoints = labels.map(l => Math.round((typeStats[l].correct / typeStats[l].total) * 100));
+
+                const ctxOp = document.getElementById('operationChart').getContext('2d');
+                if (app.charts.operations) app.charts.operations.destroy();
+
+                app.charts.operations = new Chart(ctxOp, {
+                    type: 'bar',
+                    data: { labels: labels, datasets: [{ label: 'Accuracy (%)', data: dataPoints, backgroundColor: '#3b82f6', borderRadius: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+                });
+
+                const tbody = document.getElementById('history-table-body');
+                tbody.innerHTML = '';
+                const recentHistory = app.state.history.slice().reverse(); 
+                
+                recentHistory.forEach((h) => {
+                    const row = document.createElement('tr');
+                    const isCorrect = h.res;
+                    row.className = isCorrect ? 'bg-white' : 'bg-red-50';
+                    row.innerHTML = `
+                        <td class="p-4 text-slate-400 font-mono text-xs">${h.num}</td>
+                        <td class="p-4 font-mono text-xs text-slate-500">${h.type}</td>
+                        <td class="p-4 font-bold text-slate-700 font-mono">${h.q}</td>
+                        <td class="p-4 font-mono ${isCorrect ? 'text-emerald-600' : 'text-red-600'}">${h.u}</td>
+                        <td class="p-4 font-mono text-slate-500">${h.a}</td>
+                        <td class="p-4 text-xs text-slate-400 font-mono">${h.t}s</td>
+                        <td class="p-4 text-right font-bold ${isCorrect ? 'text-emerald-500' : 'text-red-500'}">${isCorrect ? '✓' : '✗'}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            },
+
+            // --- EXPORT FUNCTIONS ---
+            
+            exportCSV: () => {
+                const s = app.state.score;
+                const accuracy = s.total === 0 ? 0 : Math.round((s.correct / s.total) * 100);
+                const date = new Date().toLocaleString().replace(',', '');
+                
+                let csvContent = "data:text/csv;charset=utf-8,";
+                
+                // Header Stats
+                csvContent += "MATH MASTERY SESSION REPORT\n";
+                csvContent += `Date,"${date}"\n`;
+                csvContent += `Difficulty,${app.state.difficulty.toUpperCase()}\n`;
+                csvContent += `Total Questions,${s.total}\n`;
+                csvContent += `Accuracy,${accuracy}%\n\n`;
+                
+                // Table Headers
+                csvContent += "No.,Type,Question,User Answer,Correct Answer,Result,Time (s)\n";
+                
+                // Data Rows
+                app.state.history.forEach(h => {
+                    const resStr = h.res ? "Correct" : "Incorrect";
+                    const safeType = `"${h.type}"`;
+                    const safeQ = `"${h.q}"`; // Escape commas in problem string
+                    csvContent += `${h.num},${safeType},${safeQ},${h.u},${h.a},${resStr},${h.t}\n`;
+                });
+
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `math_mastery_${date.replace(/[\/:\s]/g, '_')}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            },
+
+            exportPDF: () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+                const s = app.state.score;
+                const accuracy = s.total === 0 ? 0 : Math.round((s.correct / s.total) * 100);
+                const date = new Date().toLocaleString();
+
+                // Header
+                doc.setFontSize(22);
+                doc.setTextColor(30, 41, 59); // Slate 800
+                doc.text("Math Mastery Session Report", 10, 20);
+
+                // Meta Info
+                doc.setFontSize(12);
+                doc.setTextColor(100);
+                doc.text(`Date: ${date}`, 10, 30);
+                doc.text(`Difficulty: ${app.state.difficulty.toUpperCase()}`, 10, 36);
+                doc.text(`Total Solved: ${s.total}`, 10, 42);
+                doc.text(`Accuracy: ${accuracy}%`, 10, 48);
+
+                // Table Data Preparation
+                const tableData = app.state.history.map(h => [
+                    h.num,
+                    h.type,
+                    h.q,
+                    h.u,
+                    h.a,
+                    h.res ? "Correct" : "Incorrect",
+                    h.t + "s"
+                ]);
+
+                // AutoTable
+                doc.autoTable({
+                    startY: 55,
+                    head: [['#', 'Type', 'Question', 'User Ans', 'Correct', 'Result', 'Time']],
+                    body: tableData,
+                    theme: 'striped',
+                    headStyles: { fillColor: [15, 23, 42] }, // Slate 900
+                    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1, overflow: 'linebreak' },
+                    columnStyles: {
+                        0: { cellWidth: 8 },
+                        1: { cellWidth: 22 },
+                        2: { cellWidth: 60 },
+                        3: { cellWidth: 20 },
+                        4: { cellWidth: 20 },
+                        5: { cellWidth: 20 },
+                        6: { cellWidth: 15 }
+                    },
+                    margin: { left: 10, right: 10 },
+                    didParseCell: function(data) {
+                        if (data.section === 'body' && data.column.index === 5) {
+                            if (data.cell.raw === 'Correct') {
+                                data.cell.styles.textColor = [16, 185, 129]; // Emerald 500
+                            } else {
+                                data.cell.styles.textColor = [239, 68, 68]; // Red 500
+                            }
+                        }
+                    }
+                });
+
+                doc.save(`math_mastery_${date.replace(/[\/:\s]/g, '_')}.pdf`);
+            }
+        };
+    </script>
+</body>
+</html>
